@@ -2,7 +2,7 @@
 """prompter: read a Markdown script as a full-screen teleprompter on your second screen.
 
   prompter script.md                  clean the script, open it full screen on the external monitor
-  prompter script.md --screen DP-1    pick a monitor (connector or model name, e.g. ARZOPA)
+  prompter script.md --screen DP-1    pick a monitor (connector or model name, e.g. U2720Q)
   prompter script.md --wpm 140        starting speed in words per minute
   prompter script.md --narrow        narrow column near the lens (less eye travel)
   prompter script.md --text           also write the cleaned script next to it (script.prompter.txt)
@@ -30,7 +30,7 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "pro
 
 
 def load_config() -> dict:
-    """Optional ~/.config/prompter/config.json: {"screen": "ARZOPA", "stt": [urls], "stt_lang": "fr-FR", "stt_server": [argv]}."""
+    """Optional ~/.config/prompter/config.json: {"screen": "U2720Q", "stt": [urls], "stt_lang": "fr-FR", "stt_server": [argv]}."""
     try:
         cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -600,7 +600,7 @@ def main():
         sys.exit(t["nobrowser"])
     mons = monitors_mutter() or monitors_xrandr()
     names = ", ".join(f"{m['conn']} {m['product']}".strip() for m in mons) or t["none"]
-    # a screen named in the config ("screen": "ARZOPA") is preferred when it is plugged in, else the usual choice
+    # a screen named in the config ("screen": "U2720Q") is preferred when it is plugged in, else the usual choice
     mon = pick(mons, a.screen) if a.screen else (pick(mons, cfg.get("screen")) or pick(mons, None))
     if not mon:
         if a.screen:

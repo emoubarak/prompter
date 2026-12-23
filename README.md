@@ -1,6 +1,9 @@
 # prompter
 
-Turn a Markdown script into a full-screen teleprompter on your second monitor, with one command.
+Turns a Markdown script into a full-screen teleprompter on your second monitor, for people who record voice-overs
+or talking-head videos on Linux.
+
+[![tests](https://github.com/emoubarak/prompter/actions/workflows/tests.yml/badge.svg)](https://github.com/emoubarak/prompter/actions/workflows/tests.yml)
 
 ```
 prompter episode-1.md
@@ -8,19 +11,18 @@ prompter episode-1.md
 
 ![prompter: one command, then the script scrolls full screen at your speaking pace after a 3 second countdown; up arrow speeds it up to 190 words per minute](docs/demo.gif)
 
-Made for recording voice-overs and talking-head videos with a small monitor placed above or below
-the main screen. No app to install, no account: a single Python file that opens a dedicated browser
-window, full screen, on the right monitor.
+Place a small monitor above or below the main screen and run one command. A single Python file builds a page from
+the script and opens it full screen in a separate Chromium window on that monitor.
 
 ## What it does
 
 - **Cleans the script for reading.** Headings, cue lines such as `**[Intro]**` or `[B-roll]`, and the
   prep notes above the first `---` are removed. Bold, links and code marks are stripped. Each sentence
   gets its own line, paragraphs are spaced for breathing, and a faint `• • •` marks each new section.
-  The words you read are exactly the words of your script.
+  The words of the sentences are left as written.
 - **Opens on the right screen.** It finds your external monitor (GNOME through Mutter, other X11
   desktops through `xrandr`) and opens a full-screen window there. Pick another one with
-  `--screen DP-2` or by model name, `--screen ARZOPA`.
+  `--screen DP-2` or by model name, `--screen U2720Q`.
 - **Scrolls at your speaking pace.** Speed is set in words per minute, not in pixels, so it stays
   right when you change the text size. The time left is shown on demand.
 - **Stays out of the way.** Black background, a reading line marked by two arrows, text already read
@@ -47,12 +49,14 @@ Close the window with Alt+F4.
 
 ## Install
 
-Needs Python 3.10+ and a Chromium-based browser (Brave, Chromium, Chrome or Edge). Linux only for now.
+Needs Linux, Python 3.10+ and a Chromium-based browser (Brave, Chromium, Chrome or Edge). Monitor detection on GNOME
+uses PyGObject; other X11 desktops use `xrandr`.
 
 ```
 git clone https://github.com/emoubarak/prompter.git
 cd prompter
 ./install.sh          # links prompter into ~/.local/bin
+prompter examples/sample.md
 ```
 
 ## Options
@@ -91,7 +95,7 @@ is plugged in. The microphone is allowed once in the prompter's own browser prof
 
 ```json
 {
-  "screen": "ARZOPA",
+  "screen": "U2720Q",
   "stt": ["ws://127.0.0.1:8097/v1/audio/transcriptions/realtime",
           "ws://other-machine:8093/v1/audio/transcriptions/realtime"],
   "stt_lang": "fr-FR",
@@ -129,6 +133,26 @@ the browser through Xwayland (`--ozone-platform=x11`), which does. It also avoid
 ```
 python3 -m unittest discover -s tests
 ```
+
+The tests cover script cleaning, sentence splitting and monitor selection. GitHub Actions runs them on Python 3.10
+and 3.13. The page's scrolling and voice following have no automated test.
+
+## Design choices
+
+- One file with no dependency to install: the page, its CSS and its JavaScript are embedded in the Python script.
+- A browser does the rendering, with its own profile in `~/.local/share/prompter/`, so the microphone permission and
+  the saved speed stay out of your everyday profile.
+- Speed is stored in words per minute and converted to pixels from the current layout.
+- The microphone is read with `ScriptProcessor`, a deprecated API, because an `AudioWorklet` module cannot be loaded
+  from a `file://` page.
+
+## Limits
+
+- Linux and Chromium-based browsers only.
+- A horizontal rule in the first 15 lines hides everything above it, whether or not it was meant as notes.
+- Sentence splitting and the narrow column's line breaks are heuristics written for English and French.
+- Voice following needs a transcription server that you run yourself.
+- The help panel does not wrap: on a 1280 px wide window its ends are cut off.
 
 ## License
 

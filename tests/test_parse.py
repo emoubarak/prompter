@@ -56,13 +56,13 @@ class Parse(unittest.TestCase):
 
 class Screens(unittest.TestCase):
     MONS = [{"conn": "eDP-1", "product": "LQ144", "primary": True},
-            {"conn": "DP-1", "product": "ARZOPA", "primary": False}]
+            {"conn": "DP-1", "product": "U2720Q", "primary": False}]
 
     def test_external_by_default(self):
         self.assertEqual(prompter.pick(self.MONS, None)["conn"], "DP-1")
 
     def test_by_model_name(self):
-        self.assertEqual(prompter.pick(self.MONS, "arzopa")["conn"], "DP-1")
+        self.assertEqual(prompter.pick(self.MONS, "u2720q")["conn"], "DP-1")
 
     def test_no_external(self):
         self.assertIsNone(prompter.pick(self.MONS[:1], None))
