@@ -603,11 +603,14 @@ def verb(argv: list) -> int:
     on = ap.parse_args(argv[1:]).flag
     path = config_path()
     if argv[0] == "install":
+        old_python = sys.version_info < (3, 11)  # no tomllib there: only the JSON form can be read
+        if old_python and path == HOME / "config.toml" and not path.exists():
+            path = HOME / "config.json"
         if path.exists():
             print(f"config kept: {path}")
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(TEMPLATE, encoding="utf-8")
+            path.write_text("{}\n" if path.suffix == ".json" else TEMPLATE, encoding="utf-8")
             print(f"config written: {path}")
         print("No service: nothing to enable. Run `prompter script.md`.")
     elif argv[0] == "uninstall":

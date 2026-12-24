@@ -18,10 +18,12 @@ class Verbs(unittest.TestCase):
         with tempfile.TemporaryDirectory() as home:
             self.assertEqual(self.run_in(home, "install").returncode, 0)
             path = Path(self.run_in(home, "config", "--path").stdout.strip())
-            self.assertEqual(path, Path(home, ".config/prompter/config.toml"))
-            path.write_text('screen = "mine"\n')
+            toml = sys.version_info >= (3, 11)
+            self.assertEqual(path, Path(home, ".config/prompter/config.toml" if toml else ".config/prompter/config.json"))
+            mine = 'screen = "mine"\n' if toml else '{"screen": "mine"}\n'
+            path.write_text(mine)
             self.run_in(home, "install")
-            self.assertEqual(path.read_text(), 'screen = "mine"\n')
+            self.assertEqual(path.read_text(), mine)
             self.assertEqual(json.loads(self.run_in(home, "status", "--json").stdout)["units"], [])
             self.assertTrue(json.loads(self.run_in(home, "doctor", "--json").stdout))
 
