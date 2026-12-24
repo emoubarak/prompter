@@ -47,19 +47,6 @@ the script and opens it full screen in a separate Chromium window on that monito
 
 Close the window with Alt+F4.
 
-## Scope
-
-- Owns: cleaning a Markdown script and scrolling it full screen on a chosen monitor.
-- Does not: record audio or video, rewrite your sentences, or ship a transcription model.
-- Works with a streaming transcription server to follow your voice. Without one, it scrolls at a fixed speed and does not open the microphone.
-
-## Data sources
-
-External pages checked 2026-12-24.
-
-- Script and settings: local files.
-- Voice (optional): your microphone, streamed to the WebSocket address you configure, such as [NeMo-Speech.cpp](https://github.com/NVIDIA/NeMo-Speech.cpp) on your machine. A remote address receives your audio.
-
 ## Install
 
 Needs Linux, Python 3.10+ and a Chromium-based browser (Brave, Chromium, Chrome or Edge). Monitor detection on GNOME
@@ -140,6 +127,19 @@ You spent a whole weekend on your first video. Twelve people watched it.
 Wayland does not let an app choose where its window goes, so on a Wayland session prompter starts
 the browser through Xwayland (`--ozone-platform=x11`), which does. It also avoids flicker on some
 60 Hz USB-C monitors placed next to a high refresh rate laptop screen.
+
+## Scope
+
+- Owns: cleaning a Markdown script and scrolling it full screen on a chosen monitor.
+- Does not: record audio or video, rewrite your sentences, or ship a transcription model.
+- Works with a streaming transcription server to follow your voice. Without one, it scrolls at a fixed speed and does not open the microphone.
+
+## Data sources
+
+External pages checked 2026-12-24.
+
+- Script and settings: local files.
+- Voice (optional): your microphone, streamed to the WebSocket address you configure, such as [NeMo-Speech.cpp](https://github.com/NVIDIA/NeMo-Speech.cpp) on your machine. A remote address receives your audio.
 
 ## Tests
 
