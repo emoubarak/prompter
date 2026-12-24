@@ -1,0 +1,6 @@
+name = "prompter"
+summary = "A full-screen teleprompter on your second monitor from a Markdown script."
+command = "prompter"
+skill = "skills/prompter"
+approvals = false
+engine = false

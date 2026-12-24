@@ -9,6 +9,9 @@
   prompter script.md --no-open        only build the page
   prompter script.md --lang fr        interface language (en, fr)
   prompter script.md -- <flags>       extra flags passed to the browser as is
+  prompter install | uninstall [--purge]          write the config if absent; --purge deletes it and the page data
+  prompter doctor | status [--json]   check the browser and the config; there is no service to show
+  prompter config [--path]            the settings in use
 
 Keys: Space or click = play/pause (3 s countdown), Up/Down = speed, Left/Right = previous/next
 paragraph, mouse wheel = scroll by hand, + / - = text size, Home = back to the start, M = mirror,
@@ -26,20 +29,44 @@ import sys
 from pathlib import Path
 
 DATA = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "prompter"
-CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "prompter" / "config.json"
+HOME = Path(os.environ.get("PROMPTER_HOME")
+            or Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "prompter").expanduser()
+VERBS = ("install", "uninstall", "doctor", "config", "status")
+TEMPLATE = """# prompter settings. Every key is optional.
+# screen = "U2720Q"                  # monitor to prefer when plugged in
+# stt = ["ws://127.0.0.1:8097/v1/audio/transcriptions/realtime"]   # follow your voice
+# stt_lang = "fr-FR"
+# stt_server = ["your-server", "serve", "--port", "8097"]          # started with the window
+"""
+
+
+def config_path() -> Path:
+    """PROMPTER_CONFIG, else config.toml; a config.json from an earlier version is read while there is no config.toml."""
+    named = os.environ.get("PROMPTER_CONFIG")
+    if named:
+        return Path(named).expanduser()
+    toml, old = HOME / "config.toml", HOME / "config.json"
+    return old if old.exists() and not toml.exists() else toml
 
 
 def load_config() -> dict:
-    """Optional ~/.config/prompter/config.json: {"screen": "U2720Q", "stt": [urls], "stt_lang": "fr-FR", "stt_server": [argv]}."""
+    """Optional settings (see TEMPLATE): TOML, or the JSON object of earlier versions."""
+    path = config_path()
     try:
-        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        if path.suffix == ".json":
+            cfg = json.loads(text)
+        else:
+            import tomllib  # Python 3.11; on 3.10 use config.json
+
+            cfg = tomllib.loads(text)
     except FileNotFoundError:
         return {}
-    except (OSError, ValueError) as e:
-        print(f"prompter: {CONFIG} ignored ({e})", file=sys.stderr)
+    except (OSError, ValueError, ImportError) as e:
+        print(f"prompter: {path} ignored ({e})", file=sys.stderr)
         return {}
     if not isinstance(cfg, dict):
-        print(f"prompter: {CONFIG} ignored (not a JSON object)", file=sys.stderr)
+        print(f"prompter: {path} ignored (not a JSON object)", file=sys.stderr)
         return {}
     return cfg
 
@@ -546,10 +573,71 @@ def find_browser(explicit: str | None) -> str | None:
     return None
 
 
+# ---------------------------------------------------------------- the verbs every tool has
+
+def checks() -> list:
+    version = sys.version_info
+    out = [("ok" if version >= (3, 10) else "failure", "python", f"{version.major}.{version.minor}")]
+    browser = find_browser(None)
+    out.append(("ok" if browser else "failure", "browser", browser or "no Chromium-based browser found"))
+    path = config_path()
+    broken = ""
+    if path.exists():
+        try:
+            if path.suffix == ".json":
+                json.loads(path.read_text(encoding="utf-8"))
+            else:
+                import tomllib
+
+                tomllib.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, ImportError) as e:
+            broken = f"{path}: {e}"
+    out.append(("failure" if broken else "ok", "config", broken or (str(path) if path.exists() else "defaults")))
+    return out
+
+
+def verb(argv: list) -> int:
+    ap = argparse.ArgumentParser(prog=f"prompter {argv[0]}")
+    flag = {"install": "--enable", "uninstall": "--purge", "config": "--path"}.get(argv[0], "--json")
+    ap.add_argument(flag, action="store_true", dest="flag")
+    on = ap.parse_args(argv[1:]).flag
+    path = config_path()
+    if argv[0] == "install":
+        if path.exists():
+            print(f"config kept: {path}")
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(TEMPLATE, encoding="utf-8")
+            print(f"config written: {path}")
+        print("No service: nothing to enable. Run `prompter script.md`.")
+    elif argv[0] == "uninstall":
+        if on:
+            path.unlink(missing_ok=True)
+            shutil.rmtree(DATA, ignore_errors=True)
+            print(f"removed: {path} and {DATA}")
+        else:
+            print(f"kept: {path} and {DATA} (--purge removes them)")
+    elif argv[0] == "config":
+        print(path if on else f"file: {path}\n{json.dumps(load_config(), indent=2)}")
+    elif argv[0] == "status":
+        print(json.dumps({"tool": "prompter", "config": str(path), "units": []}) if on else f"config: {path}")
+    else:
+        results = checks()
+        if on:
+            print(json.dumps([{"status": s, "name": n, "detail": d} for s, n, d in results]))
+        else:
+            for status, name, detail in results:
+                print(f"[{status}] {name}: {detail}")
+        return 1 if any(s == "failure" for s, _, _ in results) else 0
+    return 0
+
+
 # ---------------------------------------------------------------- main
 
 def main():
     argv = sys.argv[1:]
+    if argv and argv[0] in VERBS:  # a script of that name: ./status
+        sys.exit(verb(argv))
     extra = []
     if "--" in argv:
         i = argv.index("--")
@@ -564,7 +652,7 @@ def main():
     cfg = load_config()
     ap.add_argument("--stt", default=os.environ.get("PROMPTER_STT", ""),
                     help="streaming transcription WebSocket(s), comma separated, tried in order (OpenAI realtime "
-                         "style): the text follows your voice, V toggles. Default: \"stt\" in " + str(CONFIG))
+                         "style): the text follows your voice, V toggles. Default: \"stt\" in " + str(config_path()))
     ap.add_argument("--no-stt", action="store_true", help="timed scroll only, even if a transcription server is set")
     ap.add_argument("--stt-lang", default=os.environ.get("PROMPTER_STT_LANG", cfg.get("stt_lang", "")),
                     help="language of the script for the transcription (e.g. fr-FR; default: detected)")

@@ -59,7 +59,7 @@ cd prompter
 prompter examples/sample.md
 ```
 
-## Options
+## Use
 
 ```
 prompter script.md                  open on the external monitor
@@ -89,20 +89,26 @@ The page sends the microphone (16 kHz PCM) to a WebSocket that speaks the OpenAI
 matched against the next words of the script, with room for misheard and skipped words.
 
 Run the server on the machine that records if you can: a busy remote server lags behind, a local one keeps up.
-`~/.config/prompter/config.json` sets it once; servers are tried in order, and `stt_server` starts a local one
+The config file (below) sets it once; servers are tried in order, and `stt_server` starts a local one
 with the window and stops it when the last prompter window closes. `screen` names the monitor to prefer when it
 is plugged in. The microphone is allowed once in the prompter's own browser profile, so it never asks:
 
-```json
-{
-  "screen": "U2720Q",
-  "stt": ["ws://127.0.0.1:8097/v1/audio/transcriptions/realtime",
-          "ws://other-machine:8093/v1/audio/transcriptions/realtime"],
-  "stt_lang": "fr-FR",
-  "stt_server": ["nemo-speech", "serve", "--no-ui", "--threads", "4", "--host", "127.0.0.1", "--port", "8097",
-                 "--device", "cpu", "--asr-model", "/path/to/nemotron-3.5-asr-streaming-0.6b.q8_0.gguf"]
-}
+```toml
+screen = "U2720Q"
+stt = ["ws://127.0.0.1:8097/v1/audio/transcriptions/realtime",
+       "ws://other-machine:8093/v1/audio/transcriptions/realtime"]
+stt_lang = "fr-FR"
+stt_server = ["nemo-speech", "serve", "--no-ui", "--threads", "4", "--host", "127.0.0.1", "--port", "8097",
+              "--device", "cpu", "--asr-model", "/path/to/nemotron-3.5-asr-streaming-0.6b.q8_0.gguf"]
 ```
+
+## Configuration
+
+`~/.config/prompter/config.toml`, or `config.toml` in the folder `PROMPTER_HOME`, or the file `PROMPTER_CONFIG`
+names. Every key is optional. The `config.json` of earlier versions is still read while there is no `config.toml`;
+Python 3.10 reads only the JSON form. `prompter install` writes a commented file, `prompter doctor` checks it,
+`prompter config` shows it. There is no service: `status` lists none and `--enable` does nothing.
+
 
 ## Writing a script
 
@@ -132,7 +138,10 @@ the browser through Xwayland (`--ozone-platform=x11`), which does. It also avoid
 
 - Owns: cleaning a Markdown script and scrolling it full screen on a chosen monitor.
 - Does not: record audio or video, rewrite your sentences, or ship a transcription model.
-- Works with a streaming transcription server to follow your voice. Without one, it scrolls at a fixed speed and does not open the microphone.
+
+## Works with
+
+- Works with a streaming transcription server to follow your voice, if one is configured. Without one, it scrolls at a fixed speed and does not open the microphone.
 
 ## Data sources
 
