@@ -861,7 +861,6 @@ def run(a: argparse.Namespace, cfg: dict, extra: list[str]) -> int:
     cfg_size = _cfg_int(cfg, "size", 28, 140)
     narrow = a.narrow or _cfg_bool(cfg, "narrow")
     wpm = a.wpm or cfg_wpm or 150
-    size = a.size or cfg_size or 54
     stt = stt_servers(a.stt, cfg, a.no_stt)
 
     src, text = read_script(a.script)
