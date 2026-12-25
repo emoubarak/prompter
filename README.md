@@ -1,6 +1,6 @@
 # prompter
 
-![prompter: one command, then the script scrolls full screen at your speaking pace after a 3 second countdown; up arrow speeds it up to 190 words per minute](docs/demo.gif)
+![prompter: the script scrolls full screen at your speaking pace after a 3 second countdown, up arrow speeds it up to 190 words per minute; it starts from one command](docs/demo.gif)
 
 [![tests](https://github.com/emoubarak/prompter/actions/workflows/tests.yml/badge.svg)](https://github.com/emoubarak/prompter/actions/workflows/tests.yml)
 
