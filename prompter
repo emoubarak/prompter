@@ -405,8 +405,9 @@ body.cursor{cursor:default}
 #hud.on{opacity:1}
 #count{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font:800 30vh/1 "Open Sans",sans-serif;
   color:var(--accent);background:rgba(0,0,0,.6)}
-#help{position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);font:500 22px/1.6 "Open Sans",sans-serif;color:#b9b3a9;
-  background:rgba(22,22,22,.94);border:1px solid #333;border-radius:14px;padding:1em 1.6em;white-space:nowrap}
+#help{position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);max-width:90vw;box-sizing:border-box;text-align:center;
+  font:500 clamp(13px,2.2vw,22px)/1.6 "Open Sans",sans-serif;color:#b9b3a9;
+  background:rgba(22,22,22,.94);border:1px solid #333;border-radius:14px;padding:1em 1.6em}
 #help b{color:var(--fg)}
 #help.off{display:none}
 </style></head>
