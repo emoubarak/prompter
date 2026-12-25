@@ -1,18 +1,37 @@
 # prompter
 
-Turns a Markdown script into a full-screen teleprompter on your second monitor, for people who record voice-overs
-or talking-head videos on Linux.
+![prompter: one command, then the script scrolls full screen at your speaking pace after a 3 second countdown; up arrow speeds it up to 190 words per minute](docs/demo.gif)
 
 [![tests](https://github.com/emoubarak/prompter/actions/workflows/tests.yml/badge.svg)](https://github.com/emoubarak/prompter/actions/workflows/tests.yml)
 
+**Read your script to camera: one command turns a Markdown file into a full-screen teleprompter on your second monitor.**
+
+- Speed in words per minute, with a countdown, paragraph jumps for retakes and a mirror mode.
+- Headings, bracketed cues and prep notes are removed; the words of your sentences stay as written.
+- Can follow your voice through a transcription server you run.
+
+For people who record voice-overs or talking-head videos on Linux. Place a small monitor above or below the main
+screen and run one command. A single Python file builds a page from the script and opens it full screen in a
+separate Chromium window on that monitor.
+
+## Install
+
+Needs Linux, Python 3.10+ and a Chromium-based browser (Brave, Chromium, Chrome or Edge). Monitor detection on GNOME
+uses PyGObject; other X11 desktops use `xrandr`.
+
 ```
-prompter episode-1.md
+git clone https://github.com/emoubarak/prompter.git
+cd prompter
+./install.sh          # links prompter into ~/.local/bin
+prompter examples/sample.md
 ```
 
-![prompter: one command, then the script scrolls full screen at your speaking pace after a 3 second countdown; up arrow speeds it up to 190 words per minute](docs/demo.gif)
+To build the page without opening a window:
 
-Place a small monitor above or below the main screen and run one command. A single Python file builds a page from
-the script and opens it full screen in a separate Chromium window on that monitor.
+```
+$ prompter examples/sample.md --no-open
+Page: ~/.local/share/prompter/sample.html  (137 words, about 0.9 min at 150 words/min)
+```
 
 ## What it does
 
@@ -46,18 +65,6 @@ the script and opens it full screen in a separate Chromium window on that monito
 | H | Show or hide the help |
 
 Close the window with Alt+F4.
-
-## Install
-
-Needs Linux, Python 3.10+ and a Chromium-based browser (Brave, Chromium, Chrome or Edge). Monitor detection on GNOME
-uses PyGObject; other X11 desktops use `xrandr`.
-
-```
-git clone https://github.com/emoubarak/prompter.git
-cd prompter
-./install.sh          # links prompter into ~/.local/bin
-prompter examples/sample.md
-```
 
 ## Use
 
