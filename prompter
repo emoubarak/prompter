@@ -226,22 +226,26 @@ def strip_inline(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-# Words that end with a period without ending a sentence: a title ("Dr. Smith"), an initial
-# ("J. R. R. Tolkien"), a Latin abbreviation ("e.g. ..."). Splitting after one of them leaves
-# "Dr." alone on a line and dims it before the name it belongs to is read.
-ABBREV = {"mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "vs", "etc", "cf", "al", "fig", "figs",
-          "no", "nos", "vol", "vols", "ch", "chap", "sec", "pp", "ed", "eds", "approx", "dept",
-          "est", "min", "mins", "max", "e.g", "i.e", "a.m", "p.m", "u.s", "u.k"}
-_WORD_END = re.compile(r"([A-Za-z](?:\.[A-Za-z])*|[A-Za-z]+)$")
+# Words that end with a period without ending a sentence: a title ("Dr. Smith"), a capital initial
+# ("J. R. R. Tolkien"), a dotted abbreviation ("e.g. ..."). Words that are also ordinary words or often
+# close a sentence ("no.", "est.", "etc.") only count in front of a number ("no. 3").
+ABBREV = {"mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "vs", "cf", "dept"}
+ABBREV_NUM = {"no", "nos", "vol", "vols", "ch", "chap", "sec", "pp", "fig", "figs", "approx", "est", "min",
+              "mins", "max", "ed", "eds"}
+_WORD_END = re.compile(r"(?:[^\W\d_]+\.)*[^\W\d_]+$")  # any alphabet: "après" is one word, not "s"
 
 
 def _abbrev_before(text: str, dot: int) -> bool:
-    """True when the period at index `dot` closes a title, an initial or a dotted abbreviation."""
+    """True when the period at index `dot` closes a title, an initial or an abbreviation."""
     m = _WORD_END.search(text[:dot])
     if not m:
         return False
-    word = m.group(1)
-    return "." in word or len(word) == 1 or word.lower() in ABBREV
+    word = m.group(0)
+    if "." in word or word.lower() in ABBREV:
+        return True
+    if len(word) == 1:
+        return word.isupper() and word != "I"
+    return word.lower() in ABBREV_NUM and text[dot + 2:dot + 3].isdigit()
 
 
 def split_sentences(p: str) -> list[str]:
@@ -281,12 +285,19 @@ def split_sentences(p: str) -> list[str]:
 
 RULE = re.compile(r"\s*(-{3,}|\*{3,}|_{3,})\s*")
 CUE = re.compile(r"(\*\*|__)?\[[^\]]*\](\*\*|__)?:?")
-HEADING = re.compile(r"#{1,6}(?:\s|$)")
-# Notes that are in the file but not meant to be read: HTML comments, fenced code blocks, and the
-# `[//]: # (...)` comment spelling some editors use. Dropping them keeps "the words you read are
-# the words of your script" true for the parts of the file that are the script.
+HEADING = re.compile(r"#+(?:\s|$)|##")  # "#hashtag" is text, "####" rules and "##Title" are not
+# Notes that are in the file but not meant to be read: HTML comments, the `[//]: # (...)` comment
+# spelling, and code blocks that name a programming language. A plain or ```text block often holds the
+# spoken text itself: only its fence lines go.
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
-FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})[^\n]*\n.*?(?:^[ \t]*\1[^\n]*\n?|\Z)", re.S | re.M)
+FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})[ \t]*([^\n]*)\n(.*?)(?:^[ \t]*\1[ \t]*$\n?|\Z)", re.S | re.M)
+SPOKEN_FENCE = ("", "text", "txt", "md", "markdown")
+
+
+def _fence(m: re.Match) -> str:
+    return "\n" + m.group(3) + "\n" if m.group(2).strip().lower() in SPOKEN_FENCE else "\n"
+
+
 MD_COMMENT = re.compile(r"\[//\]:\s*#?\s*\(.*\)\s*$")
 SETEXT = re.compile(r"={2,}")
 
@@ -294,12 +305,12 @@ SETEXT = re.compile(r"={2,}")
 def parse(md: str) -> list:
     """Return blocks: {"type": "p", "s": [sentences]} or {"type": "break"}.
 
-    Dropped: headings, cue lines like **[Intro]**, HTML comments, fenced code blocks, and prep notes
+    Dropped: headings, cue lines like **[Intro]**, HTML comments, code blocks in a programming language, and prep notes
     above a horizontal rule found in the first 15 lines. Headings, cues and rules become a section break.
     """
     md = md.replace("\r\n", "\n")
     md = HTML_COMMENT.sub("", md)
-    md = FENCE.sub("", md)
+    md = FENCE.sub(_fence, md)
     lines = md.split("\n")
     # a line underlined with === is a heading (setext): dropped like an ATX heading, and a section break
     kept = []

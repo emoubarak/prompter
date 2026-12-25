@@ -36,8 +36,8 @@ Page: ~/.local/share/prompter/sample.html  (137 words, about 0.9 min at 150 word
 ## What it does
 
 - **Cleans the script for reading.** Headings, cue lines such as `**[Intro]**` or `[B-roll]`, the prep
-  notes above the first `---`, HTML comments (including `<!-- … -->` notes left for yourself) and fenced
-  code blocks are removed. Bold, links and code marks are stripped. Each sentence gets its own line,
+  notes above the first `---`, HTML comments (including `<!-- … -->` notes left for yourself) and code
+  blocks in a programming language are removed. Bold, links and code marks are stripped. Each sentence gets its own line,
   never split after a title or an initial (`Dr. Smith`, `J. R. R. Tolkien`), and paragraphs are spaced
   for breathing, with a faint `• • •` marking each new section. The words of the sentences are left
   as written.
@@ -142,7 +142,7 @@ Python 3.10 reads only the JSON form. `prompter install` writes a commented file
 See [examples/sample.md](examples/sample.md). Anything above the first `---` (if it comes in the
 first 15 lines) is treated as notes to yourself. Put a cue on its own line in brackets to mark a
 section for the edit: it is hidden from the prompter and becomes a section break. HTML comments,
-fenced code blocks and `[//]: # (…)` comments are notes too, and are never read aloud.
+code blocks that name a language and `[//]: # (…)` comments are notes too, and are never read aloud.
 
 ```markdown
 # Episode 1

@@ -66,6 +66,14 @@ class SplitSentences(unittest.TestCase):
         self.assertEqual(prompter.split_sentences("Il part. Évidemment."),
                          ["Il part.", "Évidemment."])
 
+    def test_accented_and_ordinary_words_end_a_sentence(self):
+        for first in ("Juste après.", "C'est très.", "Il est prêt.", "Voilà ce qu'il est.", "Le mois d'août.",
+                      "C'est idéal.", "I said no.", "So do I.", "Bring hammers, nails, etc."):
+            self.assertEqual(prompter.split_sentences(first + " Then."), [first, "Then."])
+
+    def test_number_abbreviation_only_before_a_number(self):
+        self.assertEqual(prompter.split_sentences("See fig. 3 now."), ["See fig. 3 now."])
+
     def test_no_punctuation(self):
         self.assertEqual(prompter.split_sentences("Just one line without a stop"),
                          ["Just one line without a stop"])
@@ -121,13 +129,17 @@ class Parse(unittest.TestCase):
             {"type": "p", "s": ["After."]},
         ])
 
-    def test_tilde_fence_is_not_read(self):
-        md = "Before.\n\n~~~\ncode\n~~~\n\nAfter.\n"
-        self.assertEqual([b["s"] for b in prompter.parse(md)], [["Before."], ["After."]])
+    def test_a_plain_or_text_block_is_read_without_its_fences(self):
+        for opening in ("```", "```text", "~~~"):
+            md = f"Before.\n\n{opening}\nSay this.\n{opening[:3]}\n\nAfter.\n"
+            self.assertEqual([b["s"] for b in prompter.parse(md)], [["Before."], ["Say this."], ["After."]])
 
-    def test_unclosed_fence_swallows_the_rest(self):
-        md = "Before.\n\n```\ncode\n"
+    def test_unclosed_code_block_swallows_the_rest(self):
+        md = "Before.\n\n```bash\nls\n"
         self.assertEqual(prompter.parse(md), [{"type": "p", "s": ["Before."]}])
+
+    def test_a_line_of_hashes_is_not_read(self):
+        self.assertEqual(prompter.parse("########\n\nWords."), [{"type": "p", "s": ["Words."]}])
 
     def test_markdown_comment_spelling(self):
         self.assertEqual(prompter.parse("[//]: # (note)\n\nWords here.\n"),
